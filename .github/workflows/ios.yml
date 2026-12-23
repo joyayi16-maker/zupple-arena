@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 120
     env:
       EXPO_PUBLIC_SUPABASE_URL: "https://pdafpvogjhqycbyxmoxc.supabase.co"
@@ -20,6 +20,9 @@ jobs:
         working-directory: expo
     steps:
       - uses: actions/checkout@v5
+      - name: Use newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); echo "$X"; sudo xcode-select -s "$X"; xcodebuild -version
       - uses: oven-sh/setup-bun@v2
       - run: bun install
       - name: Optional bundle ID override (repo variable IOS_BUNDLE_ID)
