@@ -118,9 +118,9 @@ export function createRun(opts: { mode: ModeId; level?: number; seed: number }):
 
 /** Metres per second right now: endless speeds up, a level and the daily track hold one pace. */
 export function speedOf(s: RunState): number {
-  if (s.mode === "endless") return 9 + 12 * Math.min(1, s.distance / 1500);
+  if (s.mode === "endless") return 10 + 13 * Math.min(1, s.distance / 1500);
   if (s.mode === "level") return levelSpeed(s.level);
-  return 13;
+  return 14;
 }
 
 function difficultyAt(s: RunState, z: number): number {

@@ -264,7 +264,7 @@ export function RunnerScene({ runRef, pausedRef, arenaId, characterId, colorId, 
       player.rotation.x = run.status === "lost" ? Math.min(1.4, run.endT * 3) : tilt.x;
       player.rotation.y = tilt.y;
       if (run.status === "won") player.position.y = Math.abs(Math.sin(run.endT * 8)) * 0.8;
-      const stride = pausedRef.current ? 0 : Math.sin(run.t * 11) * 0.46;
+      const stride = pausedRef.current ? 0 : Math.sin(run.t * 12.5) * 0.46;
       legLeft.rotation.x = stride;
       legRight.rotation.x = -stride;
       armLeft.rotation.x = -stride * 0.72;

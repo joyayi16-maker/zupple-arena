@@ -130,7 +130,7 @@ export function levelTarget(level: number): number {
 }
 /** Running speed of a level in metres per second. */
 export function levelSpeed(level: number): number {
-  return 9 + 0.9 * (level - 1);
+  return 10 + 0.95 * (level - 1);
 }
 /** Coins paid for finishing a level. */
 export function levelReward(level: number): number {

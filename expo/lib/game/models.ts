@@ -280,6 +280,7 @@ function animateRigged(scene: any, clips: THREE.AnimationClip[]) {
         const next = actions.get(CLIP[name] ?? "idle");
         if (next && next !== action) {
           next.reset();
+          next.timeScale = CLIP[name] === "run" ? 1.2 : 1;
           if (CLIP[name] === "jump") { next.setLoop(THREE.LoopOnce, 1); next.clampWhenFinished = true; }
           if (action) next.crossFadeFrom(action, 0.15, false);
           next.play();

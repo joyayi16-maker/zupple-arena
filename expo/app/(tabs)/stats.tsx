@@ -40,7 +40,6 @@ const PAGES: Record<PageId, { title: string; body: [string, string][] }> = {
   about: { title: "Tentang Game", body: [
     ["ZUPPLE", "Game lari arcade penuh rintangan: Lari Tanpa Batas, Tantangan Level, Tantangan Harian, Misi, dan Peringkat online."],
     ["Versi", Constants.expoConfig?.version ?? "1.0.0"],
-    ["Model karakter", "Finn dan Milo oleh SimBytes (Milo: CC BY-NC 4.0). Kasane Teto chibi figurine oleh nugget.13579gglm (CC BY 4.0). Model disederhanakan untuk game ini. Kasane Teto adalah milik pemegang haknya; game ini tidak resmi."],
   ] },
   reset: { title: "Hapus Data", body: [
     ["Perhatian", "Progres, koin, item, dan pengaturan di perangkat ini akan hilang dan tidak bisa dikembalikan. Rekor yang sudah terkirim ke Peringkat online tidak ikut terhapus."],
