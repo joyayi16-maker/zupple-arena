@@ -59,9 +59,9 @@ export function pose(run: RunState) {
 }
 
 /** Letak sendi tiap model, dalam satuan tinggi model (0 = telapak, 1 = puncak kepala). */
-type Joints = { neck: number; hip: number; knee: number; legX: number; minZ?: number; arm?: { x: number; xLow?: number; low: number; elbow: number; shoulder: number } };
+type Joints = { neck: number; hip: number; knee: number; legX: number; minZ?: number; arm?: { x: number; xLow?: number; low: number; elbow: number; shoulder: number; smooth?: number } };
 const JOINTS: Record<string, Joints> = {
-  dash: { neck: 0.72, hip: 0.3, knee: 0.16, legX: 0.15, arm: { x: 0.115, xLow: 0.145, low: 0.35, elbow: 0.47, shoulder: 0.6 } },
+  dash: { neck: 0.72, hip: 0.3, knee: 0.16, legX: 0.15, arm: { x: 0.115, xLow: 0.145, low: 0.35, elbow: 0.47, shoulder: 0.6, smooth: 30 } },
   lala: { neck: 0.5, hip: 0.23, knee: 0.12, legX: 0.16 }, // telinga dan tas menutupi lengan
   mimi: { neck: 0.48, hip: 0.23, knee: 0.12, legX: 0.18, arm: { x: 0.13, low: 0.25, elbow: 0.33, shoulder: 0.42 } },
 };
@@ -133,6 +133,53 @@ function targetPose(name: string, time: number) {
 }
 
 /**
+ * Bobot lengan yang dihaluskan mengikuti permukaan model, supaya baju di sekitar ketiak
+ * meregang merata dan tidak tertarik seperti lembaran saat tangan diangkat.
+ */
+function smoothArmWeights(geo: THREE.BufferGeometry, arm: NonNullable<Joints["arm"]>, min: THREE.Vector3, h: number, mid: number) {
+  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  const n = pos.count, q = h * 1e-4;
+  const uid = new Int32Array(n), keys = new Map<string, number>();
+  const base: number[] = [], cnt: number[] = [], ax: number[] = [], ay: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos.getX(i) / q)},${Math.round(pos.getY(i) / q)},${Math.round(pos.getZ(i) / q)}`;
+    let u = keys.get(k);
+    if (u === undefined) { u = base.length; keys.set(k, u); base.push(0); cnt.push(0); ax.push(0); ay.push(0); }
+    uid[i] = u;
+    const x = Math.abs((pos.getX(i) - mid) / h), y = (pos.getY(i) - min.y) / h;
+    const edge = arm.x + ((arm.xLow ?? arm.x) - arm.x) * ramp(arm.shoulder, arm.elbow - 0.03, y);
+    base[u] += ramp(edge - 0.008, edge + 0.012, x) * ramp(arm.low - 0.04, arm.low, y) * ramp(arm.shoulder + 0.05, arm.shoulder - 0.03, y);
+    cnt[u]++; ax[u] += x; ay[u] += y;
+  }
+  const U = base.length, nb: Set<number>[] = Array.from({ length: U }, () => new Set<number>());
+  const idx = geo.getIndex();
+  const tri = idx ? idx.count : n;
+  for (let t = 0; t < tri; t += 3) {
+    const a = uid[idx ? idx.getX(t) : t], b = uid[idx ? idx.getX(t + 1) : t + 1], c = uid[idx ? idx.getX(t + 2) : t + 2];
+    nb[a].add(b); nb[a].add(c); nb[b].add(a); nb[b].add(c); nb[c].add(a); nb[c].add(b);
+  }
+  let w = new Float32Array(U);
+  const lock = new Uint8Array(U);
+  for (let u = 0; u < U; u++) {
+    w[u] = base[u] / cnt[u];
+    const x = ax[u] / cnt[u], y = ay[u] / cnt[u];
+    lock[u] = x < arm.x - 0.025 || y > arm.shoulder + 0.08 || y < arm.low - 0.05 || (y < arm.low + 0.07 && x > arm.xLow! - 0.005) ? 1 : 0;
+  }
+  for (let it = 0; it < (arm.smooth ?? 0); it++) {
+    const next = new Float32Array(U);
+    for (let u = 0; u < U; u++) {
+      if (lock[u] || !nb[u].size) { next[u] = w[u]; continue; }
+      let s = 0; for (const v of nb[u]) s += w[v];
+      next[u] = s / nb[u].size;
+    }
+    w = next;
+  }
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = w[uid[i]];
+  return out;
+}
+
+/**
  * Model tanpa tulang: tiap vertex diberi bobot sendi lalu ditekuk di CPU. Bobot yang halus
  * membuat sambungan pinggul, lutut, dan bahu tidak robek.
  */
@@ -153,6 +200,7 @@ function rig(body: any, joints: Joints) {
   const h = max.y - min.y, mid = (min.x + max.x) / 2;
   const { neck, hip, knee, legX, minZ, arm } = joints;
   const parts = [];
+  const handW = arm?.smooth ? smoothArmWeights(geo, arm, min, h, mid) : null;
   for (let i = 0; i < pos.count; i++) {
     const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
     const n = nor ? [nor.getX(i), nor.getY(i), nor.getZ(i)] : [0, 1, 0];
@@ -163,7 +211,7 @@ function rig(body: any, joints: Joints) {
     const shin = ramp(knee + 0.035, knee - 0.035, y);
     // Batas dalam lengan melebar ke bawah, melewati kantong celana.
     const edge = arm ? arm.x + ((arm.xLow ?? arm.x) - arm.x) * ramp(arm.shoulder, arm.elbow - 0.03, y) : 0;
-    const hand = arm ? ramp(edge - 0.008, edge + 0.012, Math.abs(x)) * ramp(arm.low - 0.04, arm.low, y) * ramp(arm.shoulder + 0.05, arm.shoulder - 0.03, y) * solid : 0;
+    const hand = handW ? handW[i] : arm ? ramp(edge - 0.008, edge + 0.012, Math.abs(x)) * ramp(arm.low - 0.04, arm.low, y) * ramp(arm.shoulder + 0.05, arm.shoulder - 0.03, y) * solid : 0;
     const head = ramp(neck - 0.03, neck + 0.04, y) * solid * (1 - hand);
     if (leg > 0.001 || hand > 0.001 || head > 0.001) {
       const fore = arm ? ramp(arm.elbow + 0.025, arm.elbow - 0.025, y) : 0;
