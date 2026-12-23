@@ -337,7 +337,7 @@ export function RunnerScene({ runRef, pausedRef, arenaId, characterId, colorId, 
       setup={setup}
       frame={frame}
       shadows="blob"
-      maxPixelRatio={1.5}
+      maxPixelRatio={1.25}
       style={style}
       onFail={onFail}
     />

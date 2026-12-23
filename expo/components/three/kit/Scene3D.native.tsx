@@ -170,6 +170,9 @@ function Scene3DInner({
     const blobs: BlobShadow[] = [];
     const shadowTargets: { target: THREE.Object3D; options: BlobShadowOptions }[] = [];
     const pixelRatio = Math.min(PixelRatio.get(), maxPixelRatio);
+    // Adaptive quality: a scene that keeps missing frames drops to pixel ratio 1 once, for a steady frame rate.
+    let lowRes = false;
+    let slowWindows = 0;
     let shadowMaps = scene3dFlags.shadowMaps && shadows === "map";
     let safeMode = false;
     let lastLossAt = -Infinity;
@@ -257,7 +260,7 @@ function Scene3DInner({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       if (renderer) {
-        renderer.setPixelRatio(safeMode ? 1 : pixelRatio);
+        renderer.setPixelRatio(safeMode || lowRes ? 1 : pixelRatio);
         renderer.setSize(w, h, false);
       }
     };
@@ -325,6 +328,14 @@ function Scene3DInner({
       };
       intervals = [];
       live.current.onStats?.(lastStats);
+      if (!lowRes && !safeMode && pixelRatio > 1 && frames > 90) {
+        slowWindows = lastStats.fps < 48 ? slowWindows + 1 : 0;
+        if (slowWindows >= 2) {
+          lowRes = true;
+          applySize(size.width, size.height);
+          emit("low-res", { fps: lastStats.fps });
+        }
+      }
     };
 
     const tick = (now: number) => {
@@ -469,6 +480,11 @@ function Scene3DInner({
         if (disposed) return;
         cleanup = await live.current.setup(api);
         mark("setup");
+        // Compile every material's pipeline before the first frame so the run starts without shader hitches.
+        try {
+          await (renderer as unknown as { compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<void> } | null)?.compileAsync?.(scene, camera);
+        } catch {}
+        mark("compiled");
         if (disposed) {
           cleanup?.();
           return;

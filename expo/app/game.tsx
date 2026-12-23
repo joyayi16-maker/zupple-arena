@@ -279,7 +279,7 @@ export default function GameScreen() {
         <View style={styles.progressRow}>
           <Text style={styles.timeText}>{elapsed}</Text>
           {progress === null ? (
-            <View style={styles.endlessMark}><GameIcon name="infinity" size={17} color={GAME_COLORS.yellow} /><Text style={styles.smallLabel}>TETAP BERLARI</Text></View>
+            <View style={styles.endlessMark} />
           ) : (
             <View style={styles.progressTrack} accessibilityLabel={`Progres ${hud.distance} dari ${hud.target} meter`}>
               <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
@@ -288,11 +288,6 @@ export default function GameScreen() {
         </View>
       </View>
 
-      {screen === "running" && hud.time < 5 ? (
-        <View pointerEvents="none" style={[styles.hint, { bottom: Math.max(insets.bottom, 14) + 20 }]}>
-          <Text style={styles.hintText}>Geser ← → untuk pindah, ↑ lompat, ↓ meluncur di bawah palang</Text>
-        </View>
-      ) : null}
 
 
       {screen === "paused" ? (
