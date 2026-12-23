@@ -30,6 +30,7 @@ jobs:
         working-directory: expo/android
         run: |
           sed -i '/^org.gradle.jvmargs=/d;/^reactNativeArchitectures=/d' gradle.properties
+          echo "" >> gradle.properties
           echo "org.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError" >> gradle.properties
           echo "reactNativeArchitectures=arm64-v8a,armeabi-v7a" >> gradle.properties
       - name: Build APK (retry on network errors)
@@ -37,6 +38,7 @@ jobs:
           chmod +x gradlew
           for i in 1 2 3 4; do
             ./gradlew assembleRelease --no-daemon && exit 0
+            [ $i -eq 1 ] && tail -5 gradle.properties
             echo "Attempt $i failed, retrying in 30s"; sleep 30
           done
           exit 1
