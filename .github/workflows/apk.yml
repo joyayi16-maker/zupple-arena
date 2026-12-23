@@ -32,7 +32,7 @@ jobs:
           sed -i '/^org.gradle.jvmargs=/d;/^reactNativeArchitectures=/d' gradle.properties
           echo "" >> gradle.properties
           echo "org.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError" >> gradle.properties
-          echo "reactNativeArchitectures=arm64-v8a,armeabi-v7a" >> gradle.properties
+          echo "reactNativeArchitectures=arm64-v8a" >> gradle.properties
       - name: Build APK (retry on network errors)
         run: |
           chmod +x gradlew
